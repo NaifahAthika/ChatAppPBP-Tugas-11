@@ -38,18 +38,24 @@ export default function App() {
 
   const handleRegister = async () => {
     setError(null);
-    // basic client-side validation to prevent Firebase errors and show friendly messages
-    if (!email.trim()) {
-      setError("Masukkan email terlebih dahulu.");
+    // basic client-side validation
+    const hasUsername = !!email.trim();
+    const hasPassword = !!password;
+    if (!hasUsername && !hasPassword) {
+      setError("Masukkan Username dan Password terlebih dahulu.");
       return;
     }
-    if (!password) {
-      setError("Masukkan password terlebih dahulu.");
+    if (!hasUsername) {
+      setError("Masukkan Username terlebih dahulu.");
       return;
     }
-    // Firebase requires at least 6 characters for email/password accounts
-    if (password.length < 6) {
-      setError("Password minimal 6 karakter.");
+    if (!hasPassword) {
+      setError("Masukkan Password terlebih dahulu.");
+      return;
+    }
+    const isSixDigits = /^\d{6}$/.test(password);
+    if (!isSixDigits) {
+      setError("Password harus 6 digit angka.");
       return;
     }
 
@@ -72,12 +78,23 @@ export default function App() {
 
   const handleLogin = async () => {
     setError(null);
-    if (!email.trim()) {
-      setError("Masukkan email terlebih dahulu.");
+    const hasUsername = !!email.trim();
+    const hasPassword = !!password;
+    if (!hasUsername && !hasPassword) {
+      setError("Masukkan Username dan Password terlebih dahulu.");
       return;
     }
-    if (!password) {
-      setError("Masukkan password terlebih dahulu.");
+    if (!hasUsername) {
+      setError("Masukkan Username terlebih dahulu.");
+      return;
+    }
+    if (!hasPassword) {
+      setError("Masukkan Password terlebih dahulu.");
+      return;
+    }
+    const isSixDigits = /^\d{6}$/.test(password);
+    if (!isSixDigits) {
+      setError("Password harus 6 digit angka.");
       return;
     }
 
@@ -116,12 +133,12 @@ export default function App() {
       style={{ flex: 1 }}
     >
       <SafeAreaView style={styles.container}>
-        <Text style={styles.title}>Login / Register</Text>
+        <Text style={styles.title}>ChatApp</Text>
 
         <View style={styles.form}>
           <TextInput
             style={styles.input}
-            placeholder="Email"
+            placeholder="Username"
             keyboardType="email-address"
             autoCapitalize="none"
             value={email}
@@ -145,7 +162,7 @@ export default function App() {
               <Button title="Login" onPress={handleLogin} color={BUTTON_COLOR} />
               <View style={{ height: 10 }} />
               <TouchableOpacity style={styles.outlineButton} onPress={handleRegister}>
-                <Text style={styles.outlineText}>Register</Text>
+                <Text style={styles.outlineText}>REGISTER</Text>
               </TouchableOpacity>
             </View>
           )}

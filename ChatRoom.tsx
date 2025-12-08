@@ -29,11 +29,14 @@ type Props = {
 };
 
 const PENDING_KEY = "CHAT_PENDING_MESSAGES";
+const HISTORY_KEY = "CHAT_HISTORY_CACHE";
+const HISTORY_LIMIT = 200; // limit cached messages to avoid unbounded storage
 
 export default function ChatRoom({ user, onLogout, buttonColor = "#e14389" }: Props) {
   const [text, setText] = useState("");
   const [messages, setMessages] = useState<Array<any>>([]);
   const [pending, setPending] = useState<Array<any>>([]);
+  const [loadedHistory, setLoadedHistory] = useState(false);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -41,10 +44,17 @@ export default function ChatRoom({ user, onLogout, buttonColor = "#e14389" }: Pr
     const q = query(collection(db, "chat_room"), orderBy("createdAt", "asc"));
     const unsub = onSnapshot(
       q,
-      (snapshot) => {
+      async (snapshot) => {
         if (!mountedRef.current) return;
         const items: any[] = snapshot.docs.map((d) => ({ id: d.id, ...(d.data() as DocumentData) }));
         setMessages(items);
+        // cache history locally for offline view
+        try {
+          const trimmed = items.slice(-HISTORY_LIMIT);
+          await AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed));
+        } catch (err) {
+          console.log("AsyncStorage cache history error", err);
+        }
       },
       (err) => {
         console.log("onSnapshot error", err);
@@ -58,6 +68,18 @@ export default function ChatRoom({ user, onLogout, buttonColor = "#e14389" }: Pr
       setPending(list);
       if (list.length) {
         flushPending(list);
+      }
+      // load cached history for offline/initial render
+      try {
+        const cachedRaw = await AsyncStorage.getItem(HISTORY_KEY);
+        const cached = cachedRaw ? JSON.parse(cachedRaw) : [];
+        if (cached.length && mountedRef.current) {
+          setMessages(cached);
+        }
+      } catch (err) {
+        console.log("AsyncStorage load history error", err);
+      } finally {
+        setLoadedHistory(true);
       }
     })();
 
@@ -144,7 +166,7 @@ export default function ChatRoom({ user, onLogout, buttonColor = "#e14389" }: Pr
       <View style={styles.container}>
         <View style={styles.header}>
           <Text style={styles.title}>Room Chat</Text>
-          <Button title="Logout" onPress={onLogout} color={buttonColor} />
+          <Button title="logout" onPress={onLogout} color={buttonColor} />
         </View>
 
         <FlatList
